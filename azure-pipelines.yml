@@ -1,132 +1,156 @@
-# Docker
-# Build a Docker image
-# https://docs.microsoft.com/azure/devops/pipelines/languages/docker
 
 trigger:
 - main
 
-resources:
-- repo: self
-
 variables:
   dockerRegistryServiceConnection: 'my-acr-service-connection'
-  imageRepository: 'aksacrdemo9768'
+  imageRepository: 'java-demo'
   tag: '$(Build.BuildId)'
 
 stages:
+
+# ==================================
+# STAGE 1: BUILD AND PUSH TO ACR
+# ==================================
+
 - stage: Build
-  displayName: Build image
+  displayName: Build and Push Docker Image
+
   jobs:
   - job: Build
-    displayName: Build
+    displayName: Build Docker Image
+
     pool:
       vmImage: ubuntu-latest
+
     steps:
-    - task: Docker@2
-      displayName: Build an image
-      inputs:
-        command: build
-        dockerfile: '$(Build.SourcesDirectory)/Dockerfile'
-        tags: |
-          $(tag)
+    - checkout: self
+
     - task: Docker@2
       displayName: Build and Push Docker Image
       inputs:
-       command: buildAndPush
-       containerRegistry: '$(dockerRegistryServiceConnection)'
-       repository: '$(imageRepository)'
-       dockerfile: '$(Build.SourcesDirectory)/Dockerfile'
-       tags: |
-         $(tag)
-         latest
+        command: buildAndPush
+        containerRegistry: '$(dockerRegistryServiceConnection)'
+        repository: '$(imageRepository)'
+        Dockerfile: '$(Build.SourcesDirectory)/Dockerfile'
+        buildContext: '$(Build.SourcesDirectory)'
+        tags: |
+          $(tag)
+          latest
+
 # ==================================
-# STAGE 2: DEPLOY TO AKS
+# STAGE 2: DEPLOY TO AKS DEV
 # ==================================
-- stage: Deploy_DEV 
+
+- stage: Deploy_DEV
   displayName: Deploy to AKS DEV
   dependsOn: Build
-  jobs:
-    - deployment: Deploy
-      displayName: Deploy
-      environment: 'aks-dev'
-      pool:
-        vmImage: ubuntu-latest
-      strategy:
-        runOnce:
-          deploy:
-            steps:
 
-            - checkout: self
-                 # Verify manifest files
-            - script: |
-               echo "Repository location:"
-               pwd
-               echo "Checking Kubernetes manifests:"
-               ls -la $(Build.SourcesDirectory)/k8s
-               test -f $(Build.SourcesDirectory)/k8s/deployment.yaml
-              displayName: Verify Kubernetes Manifest
-            - task: KubernetesManifest@1
-              inputs:
-                action: 'deploy'
-                connectionType: azureResourceManager
-                azureSubscriptionConnection: 'aks-dev-connection'
-                azureResourceGroup: 'aks-cluster'
-                kubernetesCluster: 'aks-cluster'    
-                namespace: 'default'
-                manifests: |  
-                  $(Build.SourcesDirectory)/k8s/deployment.yaml
-                containers: |
-                  aksacrdemo9768.azurecr.io/java-demo:$(tag)
+  jobs:
+  - deployment: Deploy_DEV
+    displayName: Deploy DEV
+    environment: aks-dev
+
+    pool:
+      vmImage: ubuntu-latest
+
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+
+          - checkout: self
+
+          - script: |
+              echo "Checking Kubernetes manifest"
+              ls -la $(Build.SourcesDirectory)/k8s
+              test -f $(Build.SourcesDirectory)/k8s/deployment.yaml
+            displayName: Verify Manifest
+
+          - task: KubernetesManifest@1
+            displayName: Deploy Java Application to DEV
+            inputs:
+              action: deploy
+              connectionType: azureResourceManager
+              azureSubscriptionConnection: 'aks-dev-connection'
+              azureResourceGroup: 'aks-cluster'
+              kubernetesCluster: 'aks-cluster'
+              namespace: default
+              manifests: |
+                $(Build.SourcesDirectory)/k8s/deployment.yaml
+              containers: |
+                aksacrdemo9768.azurecr.io/java-demo:$(tag)
+
+# ==================================
+# STAGE 3: DEPLOY TO AKS QA
+# ==================================
+
 - stage: Deploy_QA
   displayName: Deploy to AKS QA
   dependsOn: Deploy_DEV
 
   jobs:
-    - deployment: Deploy
-      displayName: Deploy
-      environment: 'aks-qa'
-      pool:
-        vmImage: ubuntu-latest
-      strategy:
-        runOnce:
-          deploy:
-            steps:
-            - task: KubernetesManifest@0
-              inputs:
-                action: 'deploy'
-                connectionType: azureResourceManager
-                azureSubscriptionConnection: 'aks-prod-connection'
-                azureResourceGroup: 'aks-cluster'
-                kubernetesCluster: 'aks-cluster'    
-                namespace: 'default'
-                manifests: |
-                  $(Build.SourcesDirectory)/k8s/deployment.yaml
-                containers: |
-                  aksacrdemo9768.azurecr.io/java-demo:$(tag)
+  - deployment: Deploy_QA
+    displayName: Deploy QA
+    environment: aks-qa
+
+    pool:
+      vmImage: ubuntu-latest
+
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+
+          - checkout: self
+
+          - task: KubernetesManifest@1
+            displayName: Deploy Java Application to QA
+            inputs:
+              action: deploy
+              connectionType: azureResourceManager
+              azureSubscriptionConnection: 'aks-prod-connection'
+              azureResourceGroup: 'aks-cluster'
+              kubernetesCluster: 'aks-cluster'
+              namespace: default
+              manifests: |
+                $(Build.SourcesDirectory)/k8s/deployment.yaml
+              containers: |
+                aksacrdemo9768.azurecr.io/java-demo:$(tag)
+
+# ==================================
+# STAGE 4: DEPLOY TO AKS PROD
+# ==================================
+
 - stage: Deploy_PROD
   displayName: Deploy to AKS PROD
   dependsOn: Deploy_QA
 
   jobs:
-    - deployment: Deploy
-      displayName: Deploy
-      environment: 'aks-prod'
-      pool:
-        vmImage: ubuntu-latest
-      strategy:
-        runOnce:
-          deploy:
-            steps:
-            - task: KubernetesManifest@0
-              inputs:
-                action: 'deploy'
-                connectionType: azureResourceManager
-                azureSubscriptionConnection: 'aks-prod-connection'
-                azureResourceGroup: 'aks-cluster'
-                kubernetesCluster: 'aks-cluster'    
-                namespace: 'default'
-                manifests: |
-                  $(Build.SourcesDirectory)/k8s/deployment.yaml
-                containers: |
-                  aksacrdemo9768.azurecr.io/java-demo:$(tag)
-                  
+  - deployment: Deploy_PROD
+    displayName: Deploy PROD
+    environment: aks-prod
+
+    pool:
+      vmImage: ubuntu-latest
+
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+
+          - checkout: self
+
+          - task: KubernetesManifest@1
+            displayName: Deploy Java Application to PROD
+            inputs:
+              action: deploy
+              connectionType: azureResourceManager
+              azureSubscriptionConnection: 'aks-prod-connection'
+              azureResourceGroup: 'aks-cluster'
+              kubernetesCluster: 'aks-cluster'
+              namespace: default
+              manifests: |
+                $(Build.SourcesDirectory)/k8s/deployment.yaml
+              containers: |
+                aksacrdemo9768.azurecr.io/java-demo:$(tag)
