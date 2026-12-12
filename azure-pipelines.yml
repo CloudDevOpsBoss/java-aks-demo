@@ -129,3 +129,4 @@ stages:
                   $(Build.SourcesDirectory)/k8s/deployment.yaml
                 containers: |
                   aksacrdemo9768.azurecr.io/java-demo:$(tag)
+                  
