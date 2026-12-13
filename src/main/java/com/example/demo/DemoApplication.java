@@ -15,8 +15,8 @@ public class DemoApplication {
 
     @GetMapping("/")
     public String home() {
-        return "Welcome to Java Docker AKS Project!";
-    }
+        return "Happy birthday Junnu, gift cycle is on the way!";
+            }
 
     @GetMapping("/health")
     public String health() {
