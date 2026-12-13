@@ -15,7 +15,7 @@ public class DemoApplication {
 
     @GetMapping("/")
     public String home() {
-        return "index.html";
+        return "index";
             }
 
     @GetMapping("/health")
