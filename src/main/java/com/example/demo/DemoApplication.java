@@ -15,7 +15,7 @@ public class DemoApplication {
 
     @GetMapping("/")
     public String home() {
-        return "Welcome to CLoud DevOps engineer";
+        return "index.html";
             }
 
     @GetMapping("/health")
