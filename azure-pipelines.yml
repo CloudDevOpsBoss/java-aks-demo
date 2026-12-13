@@ -78,6 +78,7 @@ stages:
               namespace: default
               manifests: |
                 $(Build.SourcesDirectory)/k8s/deployment.yaml
+                $(Build.SourcesDirectory)/k8s/service.yaml
               containers: |
                 aksacrdemo9768.azurecr.io/java-demo:$(tag)
 
