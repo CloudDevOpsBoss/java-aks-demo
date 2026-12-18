@@ -76,6 +76,7 @@ stages:
               azureResourceGroup: 'aks-cluster'
               kubernetesCluster: 'aks-cluster'
               namespace: default
+              rolloutStatusTimeout: '300'
               manifests: |
                 $(Build.SourcesDirectory)/k8s/deployment.yaml
                 $(Build.SourcesDirectory)/k8s/service.yaml
