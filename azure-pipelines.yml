@@ -89,7 +89,7 @@ stages:
 - stage: Deploy_QA
   displayName: Deploy to AKS QA
   dependsOn: Deploy_DEV
-
+  condition: succeeded()
   jobs:
   - deployment: Deploy_QA
     displayName: Deploy QA
@@ -110,7 +110,7 @@ stages:
             inputs:
               action: deploy
               connectionType: azureResourceManager
-              azureSubscriptionConnection: 'aks-prod-connection'
+              azureSubscriptionConnection: 'aks-dev-connection'
               azureResourceGroup: 'aks-cluster'
               kubernetesCluster: 'aks-cluster'
               namespace: default
@@ -127,6 +127,8 @@ stages:
 - stage: Deploy_PROD
   displayName: Deploy to AKS PROD
   dependsOn: Deploy_QA
+  condition: succeeded()
+
 
   jobs:
   - deployment: Deploy_PROD
@@ -148,7 +150,7 @@ stages:
             inputs:
               action: deploy
               connectionType: azureResourceManager
-              azureSubscriptionConnection: 'aks-prod-connection'
+              azureSubscriptionConnection: 'aks-dev-connection'
               azureResourceGroup: 'aks-cluster'
               kubernetesCluster: 'aks-cluster'
               namespace: default
