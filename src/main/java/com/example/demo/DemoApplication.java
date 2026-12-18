@@ -15,7 +15,7 @@ public class DemoApplication {
 
     @GetMapping("/")
     public String home() {
-        return "Weclome code to Java Spring Boot Application!";
+        return "index";
             }
 
     @GetMapping("/health")
